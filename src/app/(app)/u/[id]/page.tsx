@@ -10,6 +10,7 @@ import { CuisineLanguageBar, buildCuisineSlices } from '@/components/CuisineLang
 import { aggregateCounts } from '@/lib/heatmap';
 import { findCuisineGroup } from '@/lib/cuisine';
 import { getCachedCuisineItems } from '@/lib/cache/cuisine-items';
+import { GuestbookWall, type GuestbookEntry } from '@/components/guestbook/GuestbookWall';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -64,6 +65,7 @@ export default async function UserProfilePage({ params }: PageProps) {
     { data: badgeRows },
     { data: crownRows },
     { data: cuisineReviews },
+    { data: guestbookRows },
   ] = await Promise.all([
     getCachedCuisineItems(),
     supabase
@@ -99,6 +101,16 @@ export default async function UserProfilePage({ params }: PageProps) {
       .select('restaurant:restaurants!reviews_restaurant_id_fkey ( cuisine_types )')
       .eq('author_id', profile.id)
       .eq('reverted', false),
+    // D89: 방명록
+    supabase
+      .from('guestbook_entries')
+      .select(
+        'id, body, created_at, ' +
+          'author:users!guestbook_entries_author_id_fkey ( id, name, avatar_color, avatar_emoji )',
+      )
+      .eq('profile_id', profile.id)
+      .order('created_at', { ascending: false })
+      .limit(100),
   ]);
   const badgeCodes = ((badgeRows ?? []) as { code: string }[]).map((b) => b.code);
   const crowns = (
@@ -151,6 +163,8 @@ export default async function UserProfilePage({ params }: PageProps) {
     (v) => findCuisineGroup(v, cuisineItems),
   );
 
+  const guestbookEntries = ((guestbookRows ?? []) as unknown) as GuestbookEntry[];
+
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-5 py-8">
       {/* 프로필 헤더 */}
@@ -197,6 +211,17 @@ export default async function UserProfilePage({ params }: PageProps) {
             )}
           </div>
         </div>
+      </section>
+
+      {/* D89: 방명록 — 공개 감사/응원 쪽지. 리뷰(commit) 로그와 분리된 공간이라 헤더 바로 아래 */}
+      <section className="mb-6 rounded-lg border border-border bg-surface p-4">
+        <h2 className="mb-3 text-sm font-medium text-fg">💌 방명록 ({guestbookEntries.length})</h2>
+        <GuestbookWall
+          profileId={profile.id}
+          entries={guestbookEntries}
+          viewerId={viewer?.id ?? null}
+          isOwner={isMe}
+        />
       </section>
 
       {/* D52: 활동 잔디 — 지난 1년 */}

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import type {
   BadgeEarnedPayload,
+  GuestbookEntryPayload,
   MentionPayload,
   NotificationRow,
   PullRequestNewPayload,
@@ -319,6 +320,22 @@ function NotificationItem({ note, onClick }: { note: NotificationRow; onClick: (
             <span className="font-mono">#{p.issue_number}</span> 에서 멘션
           </p>
           <p className="mt-0.5 truncate text-[11px] text-fg-muted">{p.preview}</p>
+        </div>
+        {time}
+      </Link>
+    );
+  }
+
+  if (note.type === 'guestbook_entry') {
+    const p = note.payload as GuestbookEntryPayload;
+    return (
+      <Link href={`/u/${p.profile_id}`} onClick={onClick} className={itemClass}>
+        <span aria-hidden className="text-base leading-none">💌</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-fg">
+            <span className="font-medium">{p.author_name}</span> 님이 방명록에 글을 남겼어요
+          </p>
+          <p className="mt-0.5 line-clamp-2 text-[11px] text-fg-muted">{p.preview}</p>
         </div>
         {time}
       </Link>

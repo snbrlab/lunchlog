@@ -7,6 +7,7 @@ import type {
   IssueAnswerPayload,
   IssueMentionPayload,
   BadgeEarnedPayload,
+  GuestbookEntryPayload,
   MentionPayload,
   NotificationRow,
   PullRequestNewPayload,
@@ -372,6 +373,36 @@ function ToastCard({
             </p>
             <p className="mt-1.5 line-clamp-2 rounded-md border border-sky-200 bg-white px-2 py-1.5 text-xs text-fg">
               {p.message}
+            </p>
+          </div>
+          <DismissButton
+            onDismiss={(e) => {
+              e?.preventDefault();
+              e?.stopPropagation();
+              onDismiss();
+            }}
+          />
+        </div>
+      </Link>
+    );
+  }
+
+  if (note.type === 'guestbook_entry') {
+    const p = note.payload as GuestbookEntryPayload;
+    return (
+      <Link
+        href={`/u/${p.profile_id}`}
+        onClick={onDismiss}
+        className="block rounded-lg border border-border bg-surface p-3 shadow-lg ring-1 ring-black/5 transition hover:border-fg/40"
+      >
+        <div className="flex items-start gap-2">
+          <span aria-hidden className="text-base">💌</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-fg">
+              <span className="font-medium">{p.author_name}</span> 님이 방명록에 글을 남겼어요
+            </p>
+            <p className="mt-1.5 line-clamp-2 rounded-md border border-border bg-bg px-2 py-1.5 text-xs text-fg">
+              {p.preview}
             </p>
           </div>
           <DismissButton

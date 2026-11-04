@@ -129,7 +129,8 @@ export type NotificationType =
   | 'pull_request_new'
   | 'pull_request_resolved'
   | 'issue_answer'
-  | 'issue_mention';
+  | 'issue_mention'
+  | 'guestbook_entry';
 
 export interface ReportUpdatePayload {
   report_id: string;
@@ -202,6 +203,15 @@ export interface IssueMentionPayload {
   preview: string;
 }
 
+// D89: 방명록 글 도착
+export interface GuestbookEntryPayload {
+  entry_id: string;
+  profile_id: string;
+  author_id: string;
+  author_name: string;
+  preview: string;
+}
+
 // D78/D80: PR 제안 (admin 에게)
 export interface PullRequestNewPayload {
   pr_id: string;
@@ -269,7 +279,8 @@ export interface NotificationRow {
     | PullRequestNewPayload
     | PullRequestResolvedPayload
     | IssueAnswerPayload
-    | IssueMentionPayload;
+    | IssueMentionPayload
+    | GuestbookEntryPayload;
   read_at: string | null;
   created_at: string;
 }
