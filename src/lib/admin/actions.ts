@@ -570,13 +570,14 @@ export async function deleteUser(userId: string): Promise<DeleteUserResult> {
 
   const sa = getSupabaseAdminClient();
 
-  // 마지막 admin 보호
+  // 마지막 admin 보호 + 탈퇴 이력용 스냅샷
   const { data: target } = await sa
     .from('users')
-    .select('role')
+    .select('name, email, role')
     .eq('id', userId)
     .maybeSingle();
-  if (target?.role === 'admin') {
+  if (!target) return { ok: false, message: '사용자를 찾을 수 없어요' };
+  if (target.role === 'admin') {
     const { count } = await sa
       .from('users')
       .select('id', { count: 'exact', head: true })
@@ -586,7 +587,23 @@ export async function deleteUser(userId: string): Promise<DeleteUserResult> {
     }
   }
 
-  // auth.users 삭제 → users 는 on delete cascade 로 같이 삭제 → reviews/restaurants 는 set null
+  // D90: 탈퇴 이력 스냅샷 — users row 가 곧 cascade 로 사라지므로 먼저 남겨둠.
+  const { data: adminProfile } = await sa
+    .from('users')
+    .select('name')
+    .eq('id', admin.userId)
+    .maybeSingle();
+  await sa.from('deleted_users_log').insert({
+    user_id: userId,
+    name: target.name,
+    email: target.email,
+    role: target.role,
+    deleted_by: admin.userId,
+    deleted_by_name: adminProfile?.name ?? '(알수없음)',
+  });
+
+  // auth.users 삭제 → users 는 on delete cascade 로 같이 삭제
+  // → reviews/restaurants/reports/issues 는 D90 기준 전부 set null 로 보존
   const { error } = await sa.auth.admin.deleteUser(userId);
   if (error) return { ok: false, message: error.message };
   // restaurants 의 creator join 결과가 NULL 로 바뀌므로 캐시 무효화

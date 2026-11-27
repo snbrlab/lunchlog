@@ -39,7 +39,7 @@ export interface IssueComment {
 }
 
 export interface IssueDetail extends IssueListItem {
-  author_id: string;
+  author_id: string | null; // D90: 작성자 탈퇴 시 null (issue 는 보존)
   comments: IssueComment[];
 }
 
@@ -117,7 +117,7 @@ export async function fetchIssueDetail(
     .eq('id', id)
     .maybeSingle();
   if (!data) return null;
-  const raw = data as unknown as RawList & { author_id: string };
+  const raw = data as unknown as RawList & { author_id: string | null };
   const base = shapeList(raw);
 
   const { data: rawComments } = await supabase

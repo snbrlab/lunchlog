@@ -217,7 +217,7 @@ export async function answerIssue(input: {
     issueNumber: issue.issue_number,
     actorId: user.id,
     actorName: profile?.name ?? '익명',
-    excludeIds: [user.id, issue.author_id],
+    excludeIds: [user.id, issue.author_id].filter((id): id is string => id != null),
   });
 
   invalidateIssuesCache(); // 목록의 💬 답변수 갱신
