@@ -8,6 +8,7 @@ import { allCuisineValues } from '@/lib/cuisine';
 import { getCachedCuisineItems } from '@/lib/cache/cuisine-items';
 import { invalidateRestaurantsCache } from '@/lib/cache/restaurants';
 import { invalidateReviewsLogCache } from '@/lib/cache/reviews-log';
+import { resolveKakaoUrl } from '@/lib/kakao-url';
 import type { CuisineType, MealMode } from '@/types/db';
 
 interface CreateRestaurantInput {
@@ -98,8 +99,12 @@ export async function createRestaurant(
   if (input.menuTags.some((t) => t.length > 30)) {
     return { ok: false, reason: 'invalid', message: '태그는 30자 이내로 입력해주세요' };
   }
+  // kko.to 모바일 공유 단축링크는 canonical kakao.com url 로 풀어서 저장 (만료 대비)
+  const resolvedKakaoPlaceUrl = input.kakaoPlaceUrl
+    ? await resolveKakaoUrl(input.kakaoPlaceUrl)
+    : input.kakaoPlaceUrl;
   // 카카오 도메인 외 url 차단 (피싱 방지)
-  if (input.kakaoPlaceUrl && !isAllowedKakaoUrl(input.kakaoPlaceUrl)) {
+  if (resolvedKakaoPlaceUrl && !isAllowedKakaoUrl(resolvedKakaoPlaceUrl)) {
     return { ok: false, reason: 'invalid', message: '카카오 검색 결과 url 만 허용돼요' };
   }
 
@@ -237,7 +242,7 @@ export async function createRestaurant(
       recommended_min_size: input.recommendedMinSize,
       recommended_max_size: input.recommendedMaxSize,
       has_alcohol: input.hasAlcohol,
-      kakao_place_url: input.kakaoPlaceUrl,
+      kakao_place_url: resolvedKakaoPlaceUrl,
     })
     .select('id')
     .single();

@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getSupabaseAdminClient } from '@/lib/supabase/admin';
 import { invalidateReviewsLogCache } from '@/lib/cache/reviews-log';
 import { invalidateIssuesCache } from '@/lib/cache/issues';
-import { isAllowedKakaoUrl } from '@/lib/kakao-url';
+import { isAllowedKakaoUrl, resolveKakaoUrl } from '@/lib/kakao-url';
 import { fetchIssues, type IssueListItem } from '@/lib/issues/queries';
 
 // 탭/지역 필터 변경 시 목록 재조회.
@@ -104,7 +104,7 @@ export async function openIssue(input: {
   } else if (input.externalName?.trim()) {
     // 미등록 식당 — 이름 + 카카오맵 링크
     externalName = input.externalName.trim().slice(0, 100);
-    const url = input.externalUrl?.trim() ?? '';
+    const url = input.externalUrl?.trim() ? await resolveKakaoUrl(input.externalUrl.trim()) : '';
     if (!url || !isAllowedKakaoUrl(url)) {
       return { ok: false, message: '카카오맵 링크를 정확히 넣어주세요' };
     }
@@ -173,7 +173,7 @@ export async function answerIssue(input: {
   let externalUrl: string | null = null;
   if (!input.restaurantId && input.externalName?.trim()) {
     externalName = input.externalName.trim().slice(0, 100);
-    const url = input.externalUrl?.trim() ?? '';
+    const url = input.externalUrl?.trim() ? await resolveKakaoUrl(input.externalUrl.trim()) : '';
     if (!url || !isAllowedKakaoUrl(url)) {
       return { ok: false, message: '카카오맵 링크를 정확히 넣어주세요' };
     }

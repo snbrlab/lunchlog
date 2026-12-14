@@ -2,6 +2,7 @@
 // 이전엔 LogList / PRAdminList / OpenPullRequestModal / actions.ts 4곳에 흩어져있어
 // 새 필드 추가 시 동기화 누락 위험. 한 descriptor 객체에서 다 derive.
 
+import { isAllowedKakaoUrl } from '@/lib/kakao-url';
 import type { EditField, EditPayload } from '@/types/db';
 
 export interface RestaurantSnapshot {
@@ -17,16 +18,6 @@ export interface RestaurantSnapshot {
 const CATEGORY_LABELS: Record<string, string> = { lunch: '☀ 점심', dinner: '🌙 저녁' };
 function fmtCategories(arr: string[]): string {
   return arr.map((c) => CATEGORY_LABELS[c] ?? c).join(' / ');
-}
-
-// 카카오 도메인 화이트리스트 — restaurants/actions.ts 의 isAllowedKakaoUrl 과 동일 규칙
-function isAllowedKakaoUrl(url: string): boolean {
-  try {
-    const u = new URL(url);
-    return u.hostname === 'place.map.kakao.com' || u.hostname.endsWith('.kakao.com');
-  } catch {
-    return false;
-  }
 }
 
 interface FieldDescriptor {

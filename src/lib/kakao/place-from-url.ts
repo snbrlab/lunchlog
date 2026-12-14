@@ -9,6 +9,7 @@
 //   - (선택) 카카오맵 url 도 같이 저장 → 디테일 패널의 외부 링크로 사용
 
 import { getServerEnv } from '@/lib/env';
+import { resolveKakaoUrl } from '@/lib/kakao-url';
 
 export type ManualPlaceLookupResult =
   | {
@@ -47,6 +48,12 @@ function extractKakaoPlaceUrl(input: string): string | null {
     if (!u.hostname.includes('kakao.com')) return null;
     const m = u.pathname.match(PLACE_ID_REGEX);
     if (m) return `https://place.map.kakao.com/${m[1]}`;
+    // kko.to 공유 단축링크는 applink.map.kakao.com/place?id={placeId} 로 리다이렉트됨
+    // (itemId 가 아니라 id). 모바일 "공유하기" 경로 대응.
+    if (u.hostname === 'applink.map.kakao.com') {
+      const id = u.searchParams.get('id');
+      if (id && /^\d+$/.test(id)) return `https://place.map.kakao.com/${id}`;
+    }
     const itemId = u.searchParams.get('itemId');
     if (itemId && /^\d+$/.test(itemId)) {
       return `https://place.map.kakao.com/${itemId}`;
@@ -110,7 +117,7 @@ export async function lookupPlaceManually(
   }
 
   const placeUrl = input.kakaoUrl
-    ? (extractKakaoPlaceUrl(input.kakaoUrl) ?? '')
+    ? (extractKakaoPlaceUrl(await resolveKakaoUrl(input.kakaoUrl)) ?? '')
     : '';
 
   return {
@@ -136,7 +143,9 @@ export async function lookupPlaceManually(
 export async function parseKakaoPlaceFromUrl(
   input: string,
 ): Promise<ManualPlaceLookupResult> {
-  const placeId = extractPlaceIdFromInput(input);
+  // kko.to 같은 모바일 공유 단축링크는 place id 가 url 에 없어 먼저 리다이렉트를 따라가야 함.
+  const resolved = await resolveKakaoUrl(input.trim());
+  const placeId = extractPlaceIdFromInput(resolved);
   if (!placeId) {
     return { ok: false, message: '카카오맵 url 또는 place 번호를 정확히 입력해주세요' };
   }
@@ -257,6 +266,11 @@ function extractPlaceIdFromInput(input: string): string | null {
     if (!u.hostname.includes('kakao.com')) return null;
     const m = u.pathname.match(PLACE_ID_REGEX);
     if (m) return m[1]!;
+    // kko.to 공유 단축링크 리다이렉트 도착지 (applink.map.kakao.com/place?id=...)
+    if (u.hostname === 'applink.map.kakao.com') {
+      const id = u.searchParams.get('id');
+      if (id && /^\d+$/.test(id)) return id;
+    }
     const itemId = u.searchParams.get('itemId');
     if (itemId && /^\d+$/.test(itemId)) return itemId;
     return null;
