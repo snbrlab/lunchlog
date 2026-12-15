@@ -79,6 +79,8 @@ export function RestaurantSidebar({
         if (!q) return true;
         if (r.name.toLowerCase().includes(q)) return true;
         if (r.menu_tags.some((t) => t.toLowerCase().includes(q))) return true;
+        // D92: 리뷰 작성자 닉네임으로도 검색 — "그 사람이 썼던 곳" 찾기
+        if (r.reviewer_names.some((n) => n.toLowerCase().includes(q))) return true;
         // cuisine 세부값 매치 (예: "곰탕" → cuisine_types 에 "곰탕")
         if (r.cuisine_types.some((c) => c.toLowerCase().includes(q))) return true;
         // cuisine 그룹 라벨 매치 (예: "한식" → 한식 그룹의 모든 sub-cuisine 식당)
@@ -146,7 +148,7 @@ export function RestaurantSidebar({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="이름 / 메뉴 / 음식종류 검색"
+            placeholder="이름 / 메뉴 / 음식종류 / 작성자 검색"
             className="w-full rounded-md border border-border bg-bg px-3 py-1.5 pr-7 text-xs text-fg outline-none focus:border-fg [&::-webkit-search-cancel-button]:appearance-none"
           />
           {query && (

@@ -87,7 +87,10 @@ export type RestaurantListItem = Pick<
   | 'commit_count'
   | 'last_commit_at'
   | 'has_alcohol'
->;
+> & {
+  // 리뷰 작성자 닉네임(distinct, reverted 제외) — 사이드바 검색창에서 사용자명으로도 찾기 위함
+  reviewer_names: string[];
+};
 
 export type ReportCategory = 'bug' | 'feature' | 'restaurant' | 'other';
 export type ReportStatus = 'open' | 'reviewing' | 'resolved';

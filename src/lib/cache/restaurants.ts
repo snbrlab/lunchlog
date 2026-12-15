@@ -12,6 +12,7 @@
 
 import { unstable_cache, revalidateTag } from 'next/cache';
 import { getSupabaseAdminClient } from '@/lib/supabase/admin';
+import { fetchAllRows } from '@/lib/supabase/paginate';
 import type { RestaurantListItem } from '@/types/db';
 
 const TAG = 'restaurants';
@@ -40,9 +41,35 @@ export const getCachedRestaurants = unstable_cache(
       .from('restaurants')
       .select(LIST_COLUMNS)
       .order('last_commit_at', { ascending: false, nullsFirst: false });
-    return (data ?? []) as unknown as RestaurantListItem[];
+    const restaurants = (data ?? []) as unknown as RestaurantListItem[];
+
+    // 사용자명 검색용 — 식당별 리뷰 작성자 distinct 닉네임 (reverted 제외, 1000건 캡 대응 fetchAllRows)
+    const reviewRows = await fetchAllRows<{
+      restaurant_id: string;
+      author: { name: string } | null;
+    }>((from, to) =>
+      supabase
+        .from('reviews')
+        .select('restaurant_id, author:users!reviews_author_id_fkey ( name )')
+        .eq('reverted', false)
+        .range(from, to) as unknown as PromiseLike<{
+        data: { restaurant_id: string; author: { name: string } | null }[] | null;
+      }>,
+    );
+    const namesByRestaurant = new Map<string, Set<string>>();
+    for (const row of reviewRows) {
+      if (!row.author?.name) continue;
+      const set = namesByRestaurant.get(row.restaurant_id) ?? new Set<string>();
+      set.add(row.author.name);
+      namesByRestaurant.set(row.restaurant_id, set);
+    }
+
+    return restaurants.map((r) => ({
+      ...r,
+      reviewer_names: Array.from(namesByRestaurant.get(r.id) ?? []),
+    }));
   },
-  ['restaurants-list-v2'], // v1 (full row) 캐시와 키 분리
+  ['restaurants-list-v3'], // v2(reviewer_names 없음) 캐시와 키 분리
   { revalidate: REVALIDATE_SECONDS, tags: [TAG] },
 );
 
