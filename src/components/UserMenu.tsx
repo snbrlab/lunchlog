@@ -94,6 +94,8 @@ export function UserMenu({ name, email, avatarColor, avatarEmoji, isAdmin }: Pro
           >
             🔎 issues (궁금해요)
           </Link>
+          {/* 페이북 "서울시 로컬브랜드" 이벤트(2026080030) 26.12 종료 — 메뉴에서 뺌.
+              /events/card-2026 페이지/데이터는 남겨둠 (다음 카드사 이벤트 때 구조 재사용).
           <Link
             href="/events/card-2026"
             role="menuitem"
@@ -101,6 +103,7 @@ export function UserMenu({ name, email, avatarColor, avatarEmoji, isAdmin }: Pro
           >
             🎟️ 페이북 이벤트 지도
           </Link>
+          */}
           {/* 랭킹은 멤버 등급 기능 도입 후 공개 예정. /ranking 페이지 자체는 url 직접 들어가면 보임.
           <Link
             href="/ranking"
